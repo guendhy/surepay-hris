@@ -93,16 +93,55 @@ describe("fund requests", () => {
 
   it("return and reject need a comment; the requester can cancel a returned request", async () => {
     const id = await submit(carlo.userId);
-    await expect(db.as(ceo.userId, () => db.query("select public.decide_fund_request($1, 'returned', '')", [id]), aal2)).rejects.toThrow(/comment/);
+    await expect(db.as(ceo.userId, () => db.query("select public.decide_fund_request($1, 'returned', '')", [id]), aal2)).rejects.toThrow(/reason|comment/);
     await db.as(ceo.userId, () => db.query("select public.decide_fund_request($1, 'returned', 'Attach the event invitation')", [id]), aal2);
     await expect(db.as(mark.userId, () => db.query("select public.cancel_fund_request($1)", [id]))).rejects.toThrow(/Only your own/);
     await db.as(carlo.userId, () => db.query("select public.cancel_fund_request($1)", [id]));
     expect((await status(id)).status).toBe("cancelled");
   });
 
-  it("the CEO cannot approve their own request", async () => {
-    const id = await submit(ceo.userId, { ...travel, account_name: "Arnold Test" });
-    await expect(db.as(ceo.userId, () => db.query("select public.decide_fund_request($1, 'approved', null)", [id]), aal2)).rejects.toThrow(/own request/);
+  it("the CEO's own request is never assigned to the CEO", async () => {
+    // Default flow = President / CEO; the requester is skipped and nobody else can approve here.
+    await expect(submit(ceo.userId, { ...travel, account_name: "Arnold Test" })).rejects.toThrow(/No approver/);
+  });
+
+  it("a custom flow: Accounting review → President / CEO approval → Accounting release", async () => {
+    await db.query("update public.approval_flows set is_active = false where request_type = 'fund'");
+    const { rows: f } = await db.query<{ id: string }>(
+      "insert into public.approval_flows (name, request_type) values ('Accounting then CEO', 'fund') returning id",
+    );
+    await db.query(
+      `insert into public.approval_flow_steps (flow_id, step_order, approver_kind, role_code, escalate_after_days, label)
+       values ($1, 1, 'role', 'accounting', 0, 'Accounting review'), ($1, 2, 'role', 'ceo', 0, 'President / CEO approval')`,
+      [f[0].id],
+    );
+    const id = await submit(carlo.userId);
+    // The CEO cannot act before Accounting has reviewed it.
+    await expect(
+      db.as(ceo.userId, () => db.query("select public.decide_fund_request($1, 'approved', null)", [id]), aal2),
+    ).rejects.toThrow(/Not allowed/);
+    await db.as(acct.userId, () => db.query("select public.decide_fund_request($1, 'approved', 'Amounts checked')", [id]), aal2);
+    expect((await status(id)).status).toBe("pending");
+    await db.as(ceo.userId, () => db.query("select public.decide_fund_request($1, 'approved', null)", [id]), aal2);
+    expect((await status(id)).status).toBe("approved");
+
+    const { rows: req } = await db.query<{ approval_request_id: string; decided_by_name: string }>(
+      "select approval_request_id, decided_by_name from public.fund_requests where id = $1",
+      [id],
+    );
+    expect(req[0].decided_by_name).toBe("Arnold Test");
+    const trail = await db.as(carlo.userId, async () =>
+      (await db.query<{ step_label: string; status: string }>("select step_label, status from public.get_approval_trail($1)", [req[0].approval_request_id])).rows,
+    );
+    expect(trail.map((t) => [t.step_label, t.status])).toEqual([
+      ["Accounting review", "approved"],
+      ["President / CEO approval", "approved"],
+    ]);
+
+    await db.as(acct.userId, () => db.query("select public.release_fund_request($1, 15500.50, 'bank_transfer', 'REF2', null)", [id]), aal2);
+    expect((await status(id)).status).toBe("released");
+    // Restore the default flow for the remaining tests.
+    await db.query("update public.approval_flows set is_active = (name <> 'Accounting then CEO') where request_type = 'fund'");
   });
 
   it("general requests (e.g. a subscription) get FR numbers and need a category", async () => {

@@ -31,7 +31,7 @@ export const RELEASE_METHODS = [
 ] as const;
 
 export const FUND_STATUS_LABELS: Record<string, string> = {
-  pending: "For CEO approval",
+  pending: "For approval",
   approved: "For release",
   returned: "Returned",
   rejected: "Rejected",

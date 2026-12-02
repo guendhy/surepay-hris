@@ -11,10 +11,12 @@ describe("migrations", () => {
   it("apply cleanly and seed reference data", async () => {
     const roles = await db.query<{ n: number }>("select count(*)::int as n from public.roles");
     const types = await db.query<{ n: number }>("select count(*)::int as n from public.leave_types");
-    const steps = await db.query<{ n: number }>("select count(*)::int as n from public.approval_flow_steps");
+    const steps = await db.query<{ n: number }>("select count(*)::int as n from public.approval_flow_steps s join public.approval_flows f on f.id = s.flow_id where f.request_type = 'leave'");
+    const fundSteps = await db.query<{ n: number }>("select count(*)::int as n from public.approval_flow_steps s join public.approval_flows f on f.id = s.flow_id where f.request_type = 'fund'");
     expect(roles.rows[0].n).toBe(11); // 9 core + President/CEO + Accounting (0013)
     expect(types.rows[0].n).toBe(12);
-    expect(steps.rows[0].n).toBe(2);
+    expect(steps.rows[0].n).toBe(2); // supervisor → department head
+    expect(fundSteps.rows[0].n).toBe(1); // President / CEO (0015)
   });
 
   it("enables RLS on every public table", async () => {

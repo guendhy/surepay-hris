@@ -23,7 +23,7 @@ type Row = {
 };
 
 const VIEWS = {
-  approval: { label: "For CEO approval", statuses: ["pending"] },
+  approval: { label: "For approval", statuses: ["pending"] },
   release: { label: "For release", statuses: ["approved"] },
   released: { label: "Released", statuses: ["released", "received"] },
   all: { label: "All", statuses: [] as string[] },
@@ -53,7 +53,7 @@ export default async function FundQueuePage({ searchParams }: PageProps<"/funds"
     <>
       <PageHeader
         title="Fund approvals & release"
-        description="Travel and other fund requests. The President / CEO approves; Accounting releases and records the amount."
+        description="Travel and other fund requests. They follow the fund approval flow (Settings → Approval flows); Accounting then releases and records the amount."
       />
       <TabLinks
         active={view}

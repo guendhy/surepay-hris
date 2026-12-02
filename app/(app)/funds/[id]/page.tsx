@@ -43,6 +43,7 @@ type FundRequest = {
   account_number_encrypted: string;
   account_number_last4: string;
   attachment_path: string | null;
+  approval_request_id: string | null;
   total_amount: string;
   status: string;
   submitted_at: string;
@@ -101,7 +102,16 @@ export default async function FundRequestPage({ params, searchParams }: PageProp
   const r = data as unknown as FundRequest;
 
   const mine = r.employee_id === session.employee?.id;
-  const canApprove = can(session, "fund.approve") && !mine;
+  type TrailRow = { step_order: number; step_label: string; approver_name: string | null; status: string; comment: string | null; acted_at: string | null; is_current: boolean };
+  const [{ data: myTask }, { data: trailData }] = await Promise.all([
+    r.approval_request_id && r.status === "pending"
+      ? supabase.from("approval_tasks").select("id, step_order").eq("approval_request_id", r.approval_request_id).eq("approver_user_id", session.userId).eq("status", "pending").limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
+    r.approval_request_id ? supabase.rpc("get_approval_trail", { p_request_id: r.approval_request_id }) : Promise.resolve({ data: [] }),
+  ]);
+  const trail = (trailData ?? []) as TrailRow[];
+  const currentStep = trail.find((t) => t.is_current);
+  const canApprove = Boolean(myTask) && !mine;
   const canRelease = can(session, "fund.release") && !mine;
   const travel = r.request_type === "travel";
   const name = r.employees ? `${r.employees.first_name} ${r.employees.last_name}` : "—";
@@ -261,9 +271,45 @@ export default async function FundRequestPage({ params, searchParams }: PageProp
         </Card>
 
         <div className="flex flex-col gap-4 print:hidden lg:sticky lg:top-20">
+          {trail.length > 0 && (
+            <Card className="p-5">
+              <h2 className="mb-3 text-[17px] font-bold">Approval progress</h2>
+              <ol className="flex flex-col gap-2.5 text-sm">
+                {trail.map((t, i) => (
+                  <li key={`${t.step_order}-${i}`} className="flex gap-2.5">
+                    <span
+                      className={`mt-1 size-2.5 shrink-0 rounded-full ${t.status === "approved" ? "bg-success" : t.status === "pending" ? "bg-warning" : t.status === "upcoming" ? "border border-border-strong bg-transparent" : "bg-danger"}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <b>{t.step_label}</b>
+                      <span className="block text-muted">
+                        {t.status === "upcoming"
+                          ? "Not reached yet"
+                          : t.status === "pending"
+                            ? `Waiting for ${t.approver_name ?? "approver"}`
+                            : `${t.status.charAt(0).toUpperCase() + t.status.slice(1)} by ${t.approver_name ?? "—"}${t.acted_at ? ` · ${formatDateTime(t.acted_at)}` : ""}`}
+                      </span>
+                      {t.comment && <span className="block text-xs">“{t.comment}”</span>}
+                    </span>
+                  </li>
+                ))}
+                {r.status !== "rejected" && r.status !== "cancelled" && (
+                  <li className="flex gap-2.5">
+                    <span className={`mt-1 size-2.5 shrink-0 rounded-full ${r.released_by_name ? "bg-success" : "border border-border-strong"}`} aria-hidden="true" />
+                    <span>
+                      <b>Accounting release</b>
+                      <span className="block text-muted">{r.released_by_name ? `Released by ${r.released_by_name}` : "After approval"}</span>
+                    </span>
+                  </li>
+                )}
+              </ol>
+            </Card>
+          )}
           {r.status === "pending" && canApprove && (
             <Card className="p-5">
-              <h2 className="mb-3 text-[17px] font-bold">Your decision</h2>
+              <h2 className="mb-1 text-[17px] font-bold">Your decision</h2>
+              <p className="mb-3 text-sm text-muted">{currentStep?.step_label ?? "Approval"}</p>
               <ActionForm action={decideFundRequest} hideSubmit>
                 <input type="hidden" name="id" value={r.id} />
                 <Field label="Comment" htmlFor="comment" name="comment" hint="Required to return or reject">
@@ -278,7 +324,7 @@ export default async function FundRequestPage({ params, searchParams }: PageProp
             </Card>
           )}
           {r.status === "pending" && !canApprove && (
-            <Card className="p-5 text-sm text-muted">Waiting for the President / CEO to approve.</Card>
+            <Card className="p-5 text-sm text-muted">Waiting for approval{currentStep ? `: ${currentStep.step_label}` : ""}.</Card>
           )}
 
           {r.status === "approved" && canRelease && (

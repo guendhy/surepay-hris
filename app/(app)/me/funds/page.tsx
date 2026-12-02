@@ -38,7 +38,7 @@ export default async function MyFundRequestsPage() {
     <>
       <PageHeader
         title="Fund requests"
-        description="Request a travel cash advance or funds for subscriptions and other company expenses. The President / CEO approves; Accounting releases."
+        description="Request a travel cash advance or funds for subscriptions and other company expenses. It is approved through the fund approval flow, then Accounting releases it."
         actions={
           session.employee && (
             <div className="flex flex-wrap gap-2">

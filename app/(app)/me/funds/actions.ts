@@ -107,7 +107,8 @@ export async function submitFundRequest(_prev: ActionState, formData: FormData):
 }
 
 export async function decideFundRequest(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const auth = await authorizeAction("fund.approve");
+  // Whoever holds the current approval step may decide (checked in the database).
+  const auth = await authorizeAction();
   if (!auth.ok) return failure(auth.message);
   const id = String(formData.get("id") ?? "");
   const decision = String(formData.get("decision") ?? "");
@@ -120,7 +121,8 @@ export async function decideFundRequest(_prev: ActionState, formData: FormData):
   after(() => drainEmailOutbox());
   revalidatePath(`/funds/${id}`);
   revalidatePath("/funds");
-  return success(decision === "approved" ? "Approved. Accounting has been notified." : `Request ${decision}.`);
+  revalidatePath("/team/approvals");
+  return success(decision === "approved" ? "Approved. It moves to the next step, or to Accounting for release." : `Request ${decision}.`);
 }
 
 export async function releaseFundRequest(_prev: ActionState, formData: FormData): Promise<ActionState> {

@@ -34,6 +34,20 @@ type LeaveRow = {
   leave_types: { name: string; code: string; balance_tracked: boolean } | null;
 };
 
+type FundRow = {
+  id: string;
+  control_no: string;
+  request_type: string;
+  purpose: string;
+  destination: string | null;
+  departure_date: string | null;
+  return_date: string | null;
+  payee: string | null;
+  total_amount: string;
+  attachment_path: string | null;
+  submitted_at: string;
+};
+
 type CalendarRow = { employee_id: string; employee_name: string; start_date: string; end_date: string; day_portion: string; status: string };
 
 export default async function ApprovalsPage({ searchParams }: PageProps<"/team/approvals">) {
@@ -66,6 +80,16 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/team/a
         .in("id", leaveIds)
     : { data: [] };
   const leaveRows = (leaves ?? []) as unknown as LeaveRow[];
+
+  // Fund requests (approvers at any step can read them).
+  const fundIds = rows.filter((t) => t.approval_requests?.request_type === "fund").map((t) => t.approval_requests!.subject_id);
+  const { data: funds } = fundIds.length
+    ? await supabase
+        .from("fund_requests")
+        .select("id, control_no, request_type, purpose, destination, departure_date, return_date, payee, total_amount, attachment_path, submitted_at")
+        .in("id", fundIds)
+    : { data: [] };
+  const fundById = new Map(((funds ?? []) as FundRow[]).map((f) => [f.id, f]));
   const leaveById = new Map(leaveRows.map((l) => [l.id, l]));
 
   // Balances (visible to managers of the requester) and team overlap for the whole date span.
@@ -82,6 +106,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/team/a
 
   const items: InboxItem[] = rows.map((t) => {
     const leave = t.approval_requests ? leaveById.get(t.approval_requests.subject_id) : undefined;
+    const fund = t.approval_requests?.request_type === "fund" ? fundById.get(t.approval_requests.subject_id) : undefined;
     const person = t.approval_requests ? people.get(t.approval_requests.requester_employee_id) : undefined;
     const bal = leave ? balanceRows.find((b) => b.employee_id === leave.employee_id && b.leave_type_id === leave.leave_type_id) : undefined;
     // Pending already includes this request, so "available" is what remains after approval.
@@ -91,8 +116,38 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/team/a
           .filter((c) => c.employee_id !== leave.employee_id && c.start_date <= leave.end_date && c.end_date >= leave.start_date)
           .map((c) => `${c.employee_name} · ${formatDateRange(c.start_date, c.end_date)}${c.day_portion !== "full" ? ` (${c.day_portion.toUpperCase()})` : ""}${c.status === "pending" ? " · pending" : ""}`)
       : [];
+    if (fund) {
+      const peso = `PHP ${Number(fund.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return {
+        taskId: t.id,
+        kind: "fund" as const,
+        requester: person?.full_name ?? "Employee",
+        role: person ? [person.position_title, person.department_name].filter(Boolean).join(" · ") : "",
+        summary: t.approval_requests?.summary ?? "Fund request",
+        type: fund.request_type === "travel" ? "Travel fund request" : "Fund request",
+        requestNo: fund.control_no,
+        dates: fund.departure_date && fund.return_date ? formatDateRange(fund.departure_date, fund.return_date) : "",
+        days: "",
+        reason: [fund.destination, fund.payee, fund.purpose].filter(Boolean).join(" — "),
+        attachmentUrl: fund.attachment_path ? `/api/files?path=${encodeURIComponent(fund.attachment_path)}` : null,
+        overdue: Boolean(t.due_at && t.due_at < now),
+        escalated: t.is_escalation || Boolean(t.escalated_at),
+        delegated: Boolean(t.delegated_from_user_id),
+        receivedAt: formatDate(t.created_at),
+        due: t.due_at ? formatDate(t.due_at) : null,
+        filed: formatDate(fund.submitted_at),
+        balanceAfter: null,
+        overlap: [],
+        stepLabel: t.step_order === 98 ? "President / CEO (no other approver)" : t.step_order >= 99 ? "HR (no other approver)" : `Step ${t.step_order}`,
+        amount: peso,
+        link: `/funds/${fund.id}`,
+      };
+    }
     return {
       taskId: t.id,
+      kind: "leave" as const,
+      amount: null,
+      link: null,
       requester: person?.full_name ?? t.approval_requests?.summary?.split(" — ")[0] ?? "Employee",
       role: person ? [person.position_title, person.department_name].filter(Boolean).join(" · ") : "",
       summary: t.approval_requests?.summary ?? "Request",

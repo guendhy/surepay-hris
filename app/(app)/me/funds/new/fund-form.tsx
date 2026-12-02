@@ -207,14 +207,14 @@ export function FundForm({ type, today, requester }: { type: "travel" | "general
         </div>
         <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-border bg-surface/95 px-5 py-3.5 md:px-6">
           <Link href="/me/funds" className={buttonClass("ghost")}>Cancel</Link>
-          <SubmitButton size="lg">Submit for CEO approval</SubmitButton>
+          <SubmitButton size="lg">Submit for approval</SubmitButton>
         </div>
       </Card>
 
       <Card className="px-5 py-4 lg:sticky lg:top-20">
         <h2 className="text-[17px] font-bold">What happens next</h2>
         <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-foreground">
-          <li>The President / CEO approves, returns or rejects your request.</li>
+          <li>It goes through the approval steps HR set up (for example Accounting review, then the President / CEO). Each approver can approve, return or reject it.</li>
           <li>Accounting releases the funds to the account above and records the amount.</li>
           <li>You confirm receipt in the system{travel ? " and submit your Travel Liquidation Report within 5 working days after return" : ""}.</li>
         </ol>

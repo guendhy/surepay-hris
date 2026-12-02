@@ -9,6 +9,9 @@ import { decide } from "./actions";
 
 export type InboxItem = {
   taskId: string;
+  kind: "leave" | "fund";
+  amount: string | null;
+  link: string | null;
   requester: string;
   role: string;
   summary: string;
@@ -115,7 +118,7 @@ export function ApprovalInbox({ items }: { items: InboxItem[] }) {
                         ) : null}
                       </span>
                       <span className="block text-[13px]">
-                        {item.type} · {item.dates} · {item.days} day(s)
+                        {item.kind === "fund" ? `${item.type} · ${item.amount}` : `${item.type} · ${item.dates} · ${item.days} day(s)`}
                       </span>
                       <span className="block text-xs text-muted">
                         Received {item.receivedAt}
@@ -148,6 +151,22 @@ export function ApprovalInbox({ items }: { items: InboxItem[] }) {
             <form action={action} key={selected.taskId}>
               <input type="hidden" name="task_id" value={selected.taskId} />
               <div className="flex flex-col gap-4 px-5 py-5">
+                {selected.kind === "fund" ? (
+                  <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs font-semibold text-muted">Amount</dt>
+                      <dd className="mt-1 text-sm font-semibold">{selected.amount}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold text-muted">Travel dates</dt>
+                      <dd className="mt-1 text-sm">{selected.dates || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold text-muted">Filed</dt>
+                      <dd className="mt-1 text-sm">{selected.filed}</dd>
+                    </div>
+                  </dl>
+                ) : (
                 <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
                     <dt className="text-xs font-semibold text-muted">Dates</dt>
@@ -166,11 +185,17 @@ export function ApprovalInbox({ items }: { items: InboxItem[] }) {
                     <dd className="mt-1 text-sm">{selected.filed}</dd>
                   </div>
                 </dl>
+                )}
                 {selected.reason && (
                   <div>
-                    <p className="text-[13px] font-semibold">Reason</p>
+                    <p className="text-[13px] font-semibold">{selected.kind === "fund" ? "Purpose" : "Reason"}</p>
                     <p className="text-sm">“{selected.reason}”</p>
                   </div>
+                )}
+                {selected.link && (
+                  <a href={selected.link} className="text-sm font-semibold">
+                    Open the full request (budget, payout account, approval progress)
+                  </a>
                 )}
                 {selected.attachmentUrl && (
                   <a href={selected.attachmentUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold">

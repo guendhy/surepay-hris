@@ -20,8 +20,8 @@ export default async function NewFundRequestPage({ searchParams }: PageProps<"/m
         title={type === "travel" ? "Travel Fund Request" : "Fund Request"}
         description={
           type === "travel"
-            ? "Form F-TVP-18A · cash advance for official travel. Approved by the President / CEO, released by Accounting."
-            : "For subscriptions, software, equipment, supplies or services — not travel. Approved by the President / CEO, released by Accounting."
+            ? "Form F-TVP-18A · cash advance for official travel. Goes through the fund approval flow, then Accounting releases it."
+            : "For subscriptions, software, equipment, supplies or services — not travel. Goes through the fund approval flow, then Accounting releases it."
         }
         breadcrumb={[{ href: "/me/funds", label: "Fund requests" }]}
       />

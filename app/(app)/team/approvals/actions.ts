@@ -37,6 +37,8 @@ export async function decide(_prev: ActionState, formData: FormData): Promise<Ac
   after(() => drainEmailOutbox());
   revalidatePath("/team/approvals");
   revalidatePath("/dashboard");
+  revalidatePath("/funds");
+  revalidatePath("/me/funds");
   const verb = decision === "approved" ? "Approved" : decision === "rejected" ? "Rejected" : "Returned";
   return success(`${verb} ${task_ids.length} request${task_ids.length === 1 ? "" : "s"}.`);
 }
