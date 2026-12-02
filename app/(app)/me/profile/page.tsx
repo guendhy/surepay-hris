@@ -24,7 +24,7 @@ export default async function ProfilePage() {
   }
 
   const [{ data: emp }, { data: ids }, { data: comp }, { data: directory }] = await Promise.all([
-    supabase.from("employees").select("*, departments(name), positions(title), locations(name)").eq("id", employeeId).single(),
+    supabase.from("employees").select("*, departments!employees_department_id_fkey(name), positions(title), locations(name)").eq("id", employeeId).single(),
     supabase.from("employee_government_ids").select("tin_last4, sss_last4, philhealth_last4, pagibig_last4").eq("employee_id", employeeId).maybeSingle(),
     supabase.from("employee_compensation").select("pay_type, basic_salary, bank_name, bank_account_last4").eq("employee_id", employeeId).maybeSingle(),
     supabase.rpc("get_employee_directory"),

@@ -65,7 +65,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
 
   const { data: emp } = await supabase
     .from("employees")
-    .select("*, departments(name), positions(title)")
+    .select("*, departments!employees_department_id_fkey(name), positions(title)")
     .eq("id", id)
     .maybeSingle();
   if (!emp) notFound();

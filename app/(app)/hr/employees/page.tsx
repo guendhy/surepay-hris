@@ -91,7 +91,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/hr/emp
     scoped(
       supabase
         .from("employees")
-        .select("id, employee_no, first_name, last_name, work_email, employment_type, employment_status, date_hired, user_id, supervisor_id, departments(name), positions(title)", {
+        .select("id, employee_no, first_name, last_name, work_email, employment_type, employment_status, date_hired, user_id, supervisor_id, departments!employees_department_id_fkey(name), positions(title)", {
           count: "exact",
         }),
     ),

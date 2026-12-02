@@ -18,7 +18,7 @@ export async function getBalanceReport(departmentId?: string): Promise<BalanceRe
   const supabase = await createClient();
   let employees = supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, departments(name)")
+    .select("id, employee_no, first_name, last_name, departments!employees_department_id_fkey(name)")
     .is("archived_at", null)
     .neq("employment_status", "separated")
     .order("last_name");
