@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { can, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { decryptField } from "@/lib/crypto";
 import { formatDate, formatDateTime, todayManila } from "@/lib/format";
 import {
   BILLING_CYCLES,
@@ -40,7 +39,7 @@ type FundRequest = {
   needed_by: string | null;
   account_name: string;
   bank_name: string;
-  account_number_encrypted: string;
+  account_number_encrypted: string | null;
   account_number_last4: string;
   attachment_path: string | null;
   approval_request_id: string | null;
@@ -117,14 +116,14 @@ export default async function FundRequestPage({ params, searchParams }: PageProp
   const name = r.employees ? `${r.employees.first_name} ${r.employees.last_name}` : "—";
   const items = [...r.fund_request_items].sort((a, b) => a.sort_order - b.sort_order);
 
-  // Full account number: requester, CEO and Accounting only; others see the last 4.
+  // Full account number: the database returns it to the President / CEO and Accounting only;
+  // everyone else (including the requester) sees the last 4 digits.
   let accountNumber = `•••• ${r.account_number_last4}`;
-  if (mine || can(session, "fund.approve") || can(session, "fund.release")) {
-    try {
-      accountNumber = decryptField(r.account_number_encrypted);
-      if (!mine) await supabase.rpc("log_event", { p_action: "view.fund_account_number", p_context: { fund_request_id: r.id } });
-    } catch {
-      /* key missing or rotated: keep the masked value */
+  if (can(session, "fund.approve") || can(session, "fund.release")) {
+    const { data: account } = await supabase.from("fund_request_accounts").select("account_number").eq("fund_request_id", r.id).maybeSingle();
+    if (account?.account_number) {
+      accountNumber = account.account_number;
+      await supabase.rpc("log_event", { p_action: "view.fund_account_number", p_context: { fund_request_id: r.id } });
     }
   }
   const days = r.departure_date && r.return_date ? differenceInCalendarDays(parseISO(r.return_date), parseISO(r.departure_date)) + 1 : null;

@@ -194,7 +194,7 @@ export function FundForm({ type, today, requester }: { type: "travel" | "general
               <Input id="bank_name" name="bank_name" required maxLength={100} placeholder="e.g. BDO, BPI, GCash" />
             </Field>
           </div>
-          <Field label="Account number" htmlFor="account_number" required error={err.account_number} hint="Stored encrypted. Only you, the CEO and Accounting can see it.">
+          <Field label="Account number" htmlFor="account_number" required error={err.account_number} hint="Only the President / CEO and Accounting can see the full number; others see the last 4 digits.">
             <Input id="account_number" name="account_number" required inputMode="numeric" autoComplete="off" maxLength={34} />
           </Field>
 

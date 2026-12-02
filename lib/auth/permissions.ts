@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   "employee.manage_sensitive",
   "employee.view_compensation",
   "employee.manage_compensation",
+  "employee.view_numbers",
   "org.manage",
   "settings.manage",
   "leave.view_all",

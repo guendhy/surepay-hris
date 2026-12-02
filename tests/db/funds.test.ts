@@ -17,8 +17,7 @@ const travel = {
   mode_of_assignment: "viber",
   account_name: "Carlo Test",
   bank_name: "BDO",
-  account_number_encrypted: "v1:x:y:z",
-  account_number_last4: "4321",
+  account_number: "0012-3456-4321",
 };
 const travelItems = [
   { category: "transportation", amount: 6500 },
@@ -153,8 +152,7 @@ describe("fund requests", () => {
       billing_cycle: "annual",
       account_name: "Figma Inc.",
       bank_name: "Card",
-      account_number_encrypted: "v1:x:y:z",
-      account_number_last4: "9999",
+      account_number: "4111222233339999",
     };
     const id = await submit(carlo.userId, general, [{ category: "item", description: "Professional plan, 3 seats", amount: 54000 }]);
     expect((await status(id)).control_no).toMatch(/^FR-\d{4}-00001$/);
@@ -167,6 +165,31 @@ describe("fund requests", () => {
     expect(await count(mark.userId)).toBe(0);
     expect(await count(carlo.userId)).toBeGreaterThan(0);
     expect(await count(acct.userId)).toBe(await count(ceo.userId));
+  });
+
+  it("only the President / CEO and Accounting (with MFA) can read the full account number", async () => {
+    const id = await submit(carlo.userId);
+    const { rows } = await db.query<{ account_number_last4: string; account_number_encrypted: string | null }>(
+      "select account_number_last4, account_number_encrypted from public.fund_requests where id = $1",
+      [id],
+    );
+    expect(rows[0]).toEqual({ account_number_last4: "4321", account_number_encrypted: null });
+
+    const read = (userId: string, opts?: { aal: "aal2" }) =>
+      db.as(userId, async () => (await db.query<{ account_number: string }>("select account_number from public.fund_request_accounts where fund_request_id = $1", [id])).rows, opts);
+    expect(await read(ceo.userId, aal2)).toEqual([{ account_number: "001234564321" }]);
+    expect(await read(acct.userId, aal2)).toEqual([{ account_number: "001234564321" }]);
+    expect(await read(ceo.userId)).toEqual([]); // no MFA session
+    expect(await read(carlo.userId)).toEqual([]); // the requester sees the last 4 only
+    expect(await read(hr.userId, aal2)).toEqual([]);
+    expect(await read(mark.userId)).toEqual([]);
+    // Nobody can write it directly.
+    await expect(
+      db.as(acct.userId, () => db.query("update public.fund_request_accounts set account_number = '9999' where fund_request_id = $1 returning 1", [id]), aal2),
+    ).resolves.toMatchObject({ rows: [] });
+    // Not copied into the audit log.
+    const { rows: audit } = await db.query("select 1 from public.audit_log where table_name = 'fund_request_accounts'");
+    expect(audit).toHaveLength(0);
   });
 
   it("nobody writes fund requests directly", async () => {

@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { authorizeAction } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { encryptField, encryptionKeyStatus } from "@/lib/crypto";
 import { dbError, failure, formToObject, fromZod, success, type ActionState } from "@/lib/action";
 import { fundItemSchema, fundReleaseSchema, fundRequestSchema, safeFileName, validateUpload } from "@/lib/validations";
 import { drainEmailOutbox } from "@/lib/email";
@@ -56,18 +55,6 @@ export async function submitFundRequest(_prev: ActionState, formData: FormData):
   const { items, error: itemError } = readItems(formData, v.request_type);
   if (itemError) return failure(itemError, { items: [itemError] });
 
-  let encrypted: string;
-  try {
-    encrypted = encryptField(v.account_number.replace(/\s+/g, ""));
-  } catch {
-    const status = encryptionKeyStatus();
-    return failure(
-      status === "invalid"
-        ? "Bank details cannot be saved: the encryption key (FIELD_ENCRYPTION_KEY) on the server is not valid. It must be the 44-character value from .env.local, pasted without quotes. Ask the administrator."
-        : "Bank details cannot be saved yet: the encryption key (FIELD_ENCRYPTION_KEY) is not set on the server. Ask the administrator to add it in Vercel and redeploy.",
-    );
-  }
-
   const supabase = await createClient();
   const file = formData.get("attachment") as File | null;
   const uploadError = validateUpload(file);
@@ -79,7 +66,7 @@ export async function submitFundRequest(_prev: ActionState, formData: FormData):
     if (error) return failure("The attachment could not be uploaded. Please try again.");
   }
 
-  const accountDigits = v.account_number.replace(/[\s-]/g, "");
+  // Stored in a table only the President / CEO and Accounting can read (migration 0016).
   const { data, error } = await supabase.rpc("submit_fund_request", {
     p_request: {
       request_type: v.request_type,
@@ -94,8 +81,7 @@ export async function submitFundRequest(_prev: ActionState, formData: FormData):
       needed_by: v.needed_by ?? null,
       account_name: v.account_name,
       bank_name: v.bank_name,
-      account_number_encrypted: encrypted,
-      account_number_last4: accountDigits.slice(-4),
+      account_number: v.account_number.replace(/[\s-]/g, ""),
       attachment_path: attachmentPath,
     },
     p_items: items,

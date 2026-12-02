@@ -73,9 +73,10 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
 
   const canSensitive = can(session, "employee.view_sensitive");
   const canComp = can(session, "employee.view_compensation");
+  const canNumbers = can(session, "employee.view_numbers");
   const tabs = [
     { key: "profile", label: "201 profile", href: `?tab=profile` },
-    ...(canSensitive || canComp ? [{ key: "ids", label: "IDs & pay", href: `?tab=ids` }] : []),
+    ...(canSensitive || canComp || canNumbers ? [{ key: "ids", label: "IDs & pay", href: `?tab=ids` }] : []),
     { key: "documents", label: "Documents", href: `?tab=documents` },
     ...(can(session, "leave.view_all") ? [{ key: "leave", label: "Leave", href: `?tab=leave` }] : []),
     { key: "history", label: "History", href: `?tab=history` },
@@ -97,8 +98,8 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
       <TabLinks tabs={tabs} active={tab} />
 
       {tab === "profile" && <ProfileTab employee={e} canManage={can(session, "employee.manage")} canInvite={can(session, "employee.invite")} />}
-      {tab === "ids" && (canSensitive || canComp) && (
-        <IdsTab employeeId={e.id} canSensitive={canSensitive} canComp={canComp} canManageSensitive={can(session, "employee.manage_sensitive")} canManageComp={can(session, "employee.manage_compensation")} />
+      {tab === "ids" && (canSensitive || canComp || canNumbers) && (
+        <IdsTab employeeId={e.id} canSensitive={canSensitive} canComp={canComp} canNumbers={canNumbers} canManageSensitive={can(session, "employee.manage_sensitive")} canManageComp={can(session, "employee.manage_compensation")} />
       )}
       {tab === "documents" && <DocumentsTab employeeId={e.id} canManage={can(session, "employee.manage")} />}
       {tab === "leave" && can(session, "leave.view_all") && <LeaveTab employeeId={e.id} canAdjust={can(session, "leave.adjust")} />}
@@ -169,43 +170,53 @@ async function IdsTab({
   canComp,
   canManageSensitive,
   canManageComp,
+  canNumbers,
 }: {
   employeeId: string;
   canSensitive: boolean;
   canComp: boolean;
+  canNumbers: boolean;
   canManageSensitive: boolean;
   canManageComp: boolean;
 }) {
   const supabase = await createClient();
-  const [{ data: ids }, { data: comp }] = await Promise.all([
+  const [{ data: ids }, { data: comp }, { data: numbers }, { data: bank }] = await Promise.all([
     canSensitive
       ? supabase.from("employee_government_ids").select("tin_last4, sss_last4, philhealth_last4, pagibig_last4, updated_at").eq("employee_id", employeeId).maybeSingle()
       : Promise.resolve({ data: null }),
     canComp
       ? supabase.from("employee_compensation").select("pay_type, basic_salary, allowances, effective_date, bank_name, bank_account_last4").eq("employee_id", employeeId).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Full numbers: HR, Accounting, President / CEO and Super Admin only (enforced by the database).
+    canNumbers
+      ? supabase.from("employee_government_id_numbers").select("tin, sss, philhealth, pagibig").eq("employee_id", employeeId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    canNumbers
+      ? supabase.from("employee_bank_accounts").select("bank_name, account_number").eq("employee_id", employeeId).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const last4 = (stored: string | null | undefined, full: string | null | undefined) => stored ?? (full ? full.slice(-4) : null);
   await supabase.rpc("log_event", { p_action: "view.employee_sensitive", p_context: { employee_id: employeeId } });
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {canSensitive && (
+      {(canSensitive || canNumbers) && (
         <Card>
-          <CardHeader title="Government IDs" description="Encrypted at rest. Revealing a full number is logged." />
+          <CardHeader title="Government IDs" description="Full numbers are visible to HR, Accounting, the President / CEO and Super Admin only. Each reveal is logged." />
           <CardBody className="flex flex-col gap-6">
             <ul className="flex flex-col gap-3 text-sm">
               {(
                 [
-                  ["tin", "TIN", ids?.tin_last4],
-                  ["sss", "SSS", ids?.sss_last4],
-                  ["philhealth", "PhilHealth", ids?.philhealth_last4],
-                  ["pagibig", "Pag-IBIG MID", ids?.pagibig_last4],
+                  ["tin", "TIN", last4(ids?.tin_last4, numbers?.tin)],
+                  ["sss", "SSS", last4(ids?.sss_last4, numbers?.sss)],
+                  ["philhealth", "PhilHealth", last4(ids?.philhealth_last4, numbers?.philhealth)],
+                  ["pagibig", "Pag-IBIG MID", last4(ids?.pagibig_last4, numbers?.pagibig)],
                 ] as const
-              ).map(([key, label, last4]) => (
+              ).map(([key, label, last]) => (
                 <li key={key} className="flex items-center justify-between gap-3">
                   <span className="text-muted">{label}</span>
                   <span className="flex items-center gap-3 font-mono text-foreground">
-                    {last4 ? <RevealId employeeId={employeeId} field={key} masked={masked(last4)} /> : <span className="text-muted">Not on file</span>}
+                    {last ? canNumbers ? <RevealId employeeId={employeeId} field={key} masked={masked(last)} /> : <span>{masked(last)}</span> : <span className="text-muted">Not on file</span>}
                   </span>
                 </li>
               ))}
@@ -225,6 +236,23 @@ async function IdsTab({
           </CardBody>
         </Card>
       )}
+      {canNumbers && !canComp && (
+        <Card>
+          <CardHeader title="Payroll bank account" description="Visible to HR, Accounting, the President / CEO and Super Admin only. Each reveal is logged." />
+          <CardBody>
+            {bank ? (
+              <p className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="text-muted">{bank.bank_name ?? "Bank"}</span>
+                <span className="flex items-center gap-3 font-mono">
+                  <RevealId employeeId={employeeId} field="bank" masked={masked(bank.account_number.slice(-4))} />
+                </span>
+              </p>
+            ) : (
+              <p className="text-sm text-muted">Not on file.</p>
+            )}
+          </CardBody>
+        </Card>
+      )}
       {canComp && (
         <Card>
           <CardHeader title="Compensation" description="Every change is recorded in salary history with a reason." />
@@ -233,7 +261,17 @@ async function IdsTab({
               items={[
                 { label: "Basic salary", value: comp ? `${formatPeso(comp.basic_salary)} / ${comp.pay_type === "daily" ? "day" : "month"}` : "Not set" },
                 { label: "Effective", value: formatDate(comp?.effective_date) },
-                { label: "Payroll account", value: comp?.bank_name ? `${comp.bank_name} ${masked(comp.bank_account_last4)}` : "—" },
+                {
+                  label: "Payroll account",
+                  value: comp?.bank_account_last4 ? (
+                    <span className="flex flex-wrap items-center gap-2 font-mono">
+                      {comp.bank_name && <span className="font-sans">{comp.bank_name}</span>}
+                      {canNumbers ? <RevealId employeeId={employeeId} field="bank" masked={masked(comp.bank_account_last4)} /> : masked(comp.bank_account_last4)}
+                    </span>
+                  ) : (
+                    "—"
+                  ),
+                },
               ]}
             />
             {canManageComp && (

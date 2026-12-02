@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { revealGovernmentId } from "./reveal-action";
+import { revealGovernmentId, type RevealField } from "./reveal-action";
 
 /** Shows "•••• 1234"; clicking Reveal fetches the full number (logged) for 30 s. */
-export function RevealId({ employeeId, field, masked }: { employeeId: string; field: "tin" | "sss" | "philhealth" | "pagibig"; masked: string }) {
+export function RevealId({ employeeId, field, masked }: { employeeId: string; field: RevealField; masked: string }) {
   const [value, setValue] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

@@ -9,7 +9,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbError, failure, formToObject, fromZod, success, type ActionState } from "@/lib/action";
 import { compensationSchema, employeeSchema, governmentIdsSchema, safeFileName, validateUpload } from "@/lib/validations";
-import { encryptField, lastFour } from "@/lib/crypto";
 import { authEmailsEnabled } from "@/lib/env";
 import { createOneTimeLink } from "@/lib/auth/links";
 import { appUrl } from "@/lib/app-url";
@@ -77,23 +76,21 @@ export async function saveGovernmentIds(_prev: ActionState, formData: FormData):
   if (!parsed.success) return fromZod(parsed.error);
 
   // Only fields that were filled in are replaced; blanks keep the stored value.
-  const update: Record<string, string> = {};
-  for (const key of ["tin", "sss", "philhealth", "pagibig"] as const) {
-    const value = parsed.data[key];
-    if (value) {
-      update[`${key}_enc`] = encryptField(value);
-      update[`${key}_last4`] = lastFour(value);
-    }
-  }
-  if (Object.keys(update).length === 0) return failure("Enter at least one ID to update.");
+  const { tin, sss, philhealth, pagibig } = parsed.data;
+  if (!tin && !sss && !philhealth && !pagibig) return failure("Enter at least one ID to update.");
 
+  // Full numbers go to a table only HR, Accounting, the CEO and Super Admin can read.
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("employee_government_ids")
-    .upsert({ employee_id: id.data, ...update, updated_by: auth.session.userId }, { onConflict: "employee_id" });
+  const { error } = await supabase.rpc("set_government_id_numbers", {
+    p_employee_id: id.data,
+    p_tin: tin ?? null,
+    p_sss: sss ?? null,
+    p_philhealth: philhealth ?? null,
+    p_pagibig: pagibig ?? null,
+  });
   if (error) return dbError(error, "Government IDs could not be saved.");
   revalidatePath(`/hr/employees/${id.data}`);
-  return success("Government IDs saved (encrypted).");
+  return success("Government IDs saved.");
 }
 
 export async function saveCompensation(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -113,11 +110,20 @@ export async function saveCompensation(_prev: ActionState, formData: FormData): 
     p_effective_date: parsed.data.effective_date,
     p_reason: parsed.data.reason,
     p_bank_name: parsed.data.bank_name ?? null,
-    p_bank_account_enc: account ? encryptField(account) : null,
-    p_bank_account_last4: account ? lastFour(account) : null,
+    p_bank_account_enc: null,
+    p_bank_account_last4: account ? account.slice(-4) : null,
     p_allowances: Number(parsed.data.allowance_monthly ?? 0) > 0 ? [{ name: "Allowances", amount: Number(parsed.data.allowance_monthly) }] : [],
   });
   if (error) return dbError(error, "Compensation could not be saved.");
+  if (account) {
+    // Full number in the restricted table (HR, Accounting, CEO and Super Admin can read it).
+    const { error: bankError } = await supabase.rpc("set_employee_bank_account", {
+      p_employee_id: id.data,
+      p_bank_name: parsed.data.bank_name ?? null,
+      p_account_number: account,
+    });
+    if (bankError) return dbError(bankError, "Salary saved, but the bank account could not be saved.");
+  }
   revalidatePath(`/hr/employees/${id.data}`);
   return success("Compensation saved and added to salary history.");
 }
