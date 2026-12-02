@@ -14,6 +14,10 @@
 
 **Balances** — *My leave* shows each balance and a history of every credit and deduction. Vacation and sick leave accrue on the 1st of each month.
 
+**Status (optional)** — *My status*: tell everyone when you are on business travel (with the city and purpose), visiting a client, working from home or in training. It shows on the *Calendar* for the whole company. Remove it any time.
+
+**Calendar** — *Calendar* shows company events (e.g. the Christmas party), holidays, everyone's travel and status, and who is on leave. For people outside your team you only see "On leave", never the leave type. Filter by department or by what to show; *Day by day* below the grid lists everything in full.
+
 **Profile** — update your mobile number, personal email, address and emergency contact under *My profile*. For other corrections, send HR a request with supporting documents.
 
 ## Supervisors and department heads
@@ -22,7 +26,7 @@
 - Requests go to the immediate supervisor first, then the department head. If you are both, you only approve once.
 - Requests not acted on within 2 working days are escalated to HR (you keep your task).
 - Going on leave? *Delegation* sends new requests to a colleague for a date range.
-- *Leave calendar* shows your team's approved and pending leave.
+- *Calendar* shows your team's approved and pending leave with the leave type, plus everyone's travel/status and company events.
 
 ## HR
 
@@ -35,6 +39,8 @@
 **Opening balances at go-live** — employee → *Leave* tab → *Adjust balance* → entry "Opening balance".
 
 **Leave requests** — *Leave requests* lists all requests with filters. HR can cancel any request (with a reason); approved days are returned to the balance.
+
+**Company events** — *Company events* (HR Manager and HR Staff): add the Christmas party, town halls, trainings or deadlines with date, optional time and venue, for everyone, one department or one location. They appear on everyone's calendar. HR can also set a status for any employee from *My status* ("For" field).
 
 **Balances report** — *Leave balances*; *Export to Excel* (exports are logged).
 

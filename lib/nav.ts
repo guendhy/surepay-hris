@@ -20,6 +20,7 @@ export const NAV: NavSection[] = [
     items: [
       { href: "/me/leave", label: "My leave", icon: "calendar" },
       { href: "/me/profile", label: "My profile", icon: "user" },
+      { href: "/me/status", label: "My status", icon: "map-pin" },
       { href: "/notifications", label: "Notifications", icon: "bell", count: "notifications" },
     ],
   },
@@ -27,7 +28,7 @@ export const NAV: NavSection[] = [
     title: "Team",
     items: [
       { href: "/team/approvals", label: "Approvals", icon: "check", count: "approvals" },
-      { href: "/team/calendar", label: "Leave calendar", icon: "calendar-range" },
+      { href: "/team/calendar", label: "Calendar", icon: "calendar-range" },
       { href: "/me/delegation", label: "Delegation", icon: "user-check", managerOnly: true },
     ],
   },
@@ -38,6 +39,7 @@ export const NAV: NavSection[] = [
       { href: "/hr/leave", label: "Leave requests", icon: "clipboard", permission: "leave.view_all" },
       { href: "/hr/leave/balances", label: "Leave balances", icon: "chart", permission: "leave.view_all" },
       { href: "/hr/announcements", label: "Announcements", icon: "megaphone", permission: "announcements.manage" },
+      { href: "/hr/events", label: "Company events", icon: "star", permission: "calendar.manage" },
     ],
   },
   {

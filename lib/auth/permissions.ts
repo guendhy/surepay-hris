@@ -20,6 +20,7 @@ export const PERMISSIONS = [
   "reports.view",
   "reports.export",
   "announcements.manage",
+  "calendar.manage",
   "admin.users",
   "admin.roles",
   "audit.view",

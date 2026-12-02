@@ -134,6 +134,44 @@ export const delegationSchema = z
   })
   .refine((v) => v.ends_on >= v.starts_on, { path: ["ends_on"], message: "End must be on or after start." });
 
+export const dayStatusSchema = z
+  .object({
+    employee_id: optionalUuid,
+    status_type: z.enum(["travel", "client_visit", "work_from_home", "training", "other"], "Choose a status."),
+    starts_on: isoDate,
+    ends_on: isoDate,
+    destination: optionalText(120),
+    purpose: optionalText(300),
+  })
+  .refine((v) => v.ends_on >= v.starts_on, { path: ["ends_on"], message: "End must be on or after start." })
+  .refine((v) => !["travel", "client_visit"].includes(v.status_type) || !!v.destination?.trim(), {
+    path: ["destination"],
+    message: "Enter the city or client you are going to.",
+  })
+  .refine((v) => v.status_type !== "other" || !!v.purpose?.trim(), { path: ["purpose"], message: "Say what you are doing." });
+
+export const companyEventSchema = z
+  .object({
+    title: z.string().min(3).max(150),
+    category: z.enum(["event", "meeting", "training", "deadline", "other"]),
+    starts_on: isoDate,
+    ends_on: isoDate,
+    start_time: z.string().regex(/^\d{2}:\d{2}$/, "Use a valid time.").optional(),
+    end_time: z.string().regex(/^\d{2}:\d{2}$/, "Use a valid time.").optional(),
+    venue: optionalText(200),
+    description: optionalText(2000),
+    audience: z.enum(["all", "department", "location"]),
+    department_id: optionalUuid,
+    location_id: optionalUuid,
+  })
+  .refine((v) => v.ends_on >= v.starts_on, { path: ["ends_on"], message: "End must be on or after start." })
+  .refine((v) => v.audience !== "department" || !!v.department_id, { path: ["department_id"], message: "Choose a department." })
+  .refine((v) => v.audience !== "location" || !!v.location_id, { path: ["location_id"], message: "Choose a location." })
+  .refine((v) => !v.start_time || !v.end_time || v.starts_on !== v.ends_on || v.end_time > v.start_time, {
+    path: ["end_time"],
+    message: "End time must be after the start time.",
+  });
+
 /** Upload rules (mirrors the storage bucket settings). */
 export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 export const UPLOAD_MIME_TYPES = [
