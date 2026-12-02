@@ -172,6 +172,66 @@ export const companyEventSchema = z
     message: "End time must be after the start time.",
   });
 
+const amount = z.coerce.number("Enter an amount.").positive("Must be more than zero.").max(10_000_000, "Too large.");
+
+export const fundRequestSchema = z
+  .object({
+    request_type: z.enum(["travel", "general"]),
+    purpose: z.string().trim().min(3, "Describe the purpose.").max(1000),
+    destination: optionalText(200),
+    departure_date: isoDate.optional(),
+    return_date: isoDate.optional(),
+    mode_of_assignment: z.enum(["verbal", "viber"]).optional(),
+    category: z.enum(["subscription", "software", "equipment", "supplies", "services", "other"]).optional(),
+    payee: optionalText(200),
+    billing_cycle: z.enum(["one_time", "monthly", "quarterly", "annual"]).optional(),
+    needed_by: isoDate.optional(),
+    account_name: z.string().trim().min(2, "Enter the account name.").max(150),
+    bank_name: z.string().trim().min(2, "Enter the bank or e-wallet.").max(100),
+    account_number: z
+      .string()
+      .trim()
+      .regex(/^[0-9A-Za-z -]{4,34}$/, "Enter a valid account number (letters, digits, spaces or dashes)."),
+  })
+  .refine((v) => v.request_type !== "travel" || !!v.destination?.trim(), { path: ["destination"], message: "Enter the destination." })
+  .refine((v) => v.request_type !== "travel" || !!v.departure_date, { path: ["departure_date"], message: "Enter the date of departure." })
+  .refine((v) => v.request_type !== "travel" || !!v.return_date, { path: ["return_date"], message: "Enter the date of return." })
+  .refine((v) => v.request_type !== "travel" || !v.departure_date || !v.return_date || v.return_date >= v.departure_date, {
+    path: ["return_date"],
+    message: "Return must be on or after departure.",
+  })
+  .refine((v) => v.request_type !== "travel" || !!v.mode_of_assignment, { path: ["mode_of_assignment"], message: "Choose how the travel was assigned." })
+  .refine((v) => v.request_type !== "general" || !!v.category, { path: ["category"], message: "Choose a category." });
+
+export const fundItemSchema = z.object({
+  category: z.enum(["transportation", "accommodation", "meals", "registration", "communication", "other", "item"]),
+  description: optionalText(200),
+  amount,
+});
+
+export const fundReleaseSchema = z.object({
+  id: z.uuid(),
+  amount,
+  release_method: z.enum(["bank_transfer", "cash", "check"], "Choose how the funds were released."),
+  release_reference: optionalText(100),
+  release_date: isoDate,
+});
+
+export const dtrSchema = z
+  .object({
+    employee_id: optionalUuid,
+    period_start: isoDate,
+    period_end: isoDate,
+    days_worked: z.coerce.number().min(0).max(31),
+    hours_worked: z.coerce.number().min(0).max(400).optional(),
+    late_minutes: z.coerce.number().int().min(0).max(20000).default(0),
+    undertime_minutes: z.coerce.number().int().min(0).max(20000).default(0),
+    overtime_hours: z.coerce.number().min(0).max(300).default(0),
+    absences: z.coerce.number().min(0).max(31).default(0),
+    remarks: optionalText(1000),
+  })
+  .refine((v) => v.period_end >= v.period_start, { path: ["period_end"], message: "End must be on or after start." });
+
 /** Upload rules (mirrors the storage bucket settings). */
 export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 export const UPLOAD_MIME_TYPES = [

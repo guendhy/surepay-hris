@@ -12,7 +12,7 @@ describe("migrations", () => {
     const roles = await db.query<{ n: number }>("select count(*)::int as n from public.roles");
     const types = await db.query<{ n: number }>("select count(*)::int as n from public.leave_types");
     const steps = await db.query<{ n: number }>("select count(*)::int as n from public.approval_flow_steps");
-    expect(roles.rows[0].n).toBe(9);
+    expect(roles.rows[0].n).toBe(11); // 9 core + President/CEO + Accounting (0013)
     expect(types.rows[0].n).toBe(12);
     expect(steps.rows[0].n).toBe(2);
   });

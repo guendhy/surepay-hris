@@ -197,6 +197,10 @@ export function Tag({ className, ...props }: ComponentProps<"span">) {
 
 const statusTones: Record<string, Tone> = {
   pending: "warning",
+  submitted: "warning",
+  released: "info",
+  received: "success",
+  verified: "success",
   approved: "success",
   rejected: "danger",
   returned: "returned",

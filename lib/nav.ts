@@ -21,6 +21,8 @@ export const NAV: NavSection[] = [
       { href: "/me/leave", label: "My leave", icon: "calendar" },
       { href: "/me/profile", label: "My profile", icon: "user" },
       { href: "/me/status", label: "My status", icon: "map-pin" },
+      { href: "/me/funds", label: "Fund requests", icon: "wallet" },
+      { href: "/me/dtr", label: "My DTR", icon: "clock" },
       { href: "/notifications", label: "Notifications", icon: "bell", count: "notifications" },
     ],
   },
@@ -40,6 +42,13 @@ export const NAV: NavSection[] = [
       { href: "/hr/leave/balances", label: "Leave balances", icon: "chart", permission: "leave.view_all" },
       { href: "/hr/announcements", label: "Announcements", icon: "megaphone", permission: "announcements.manage" },
       { href: "/hr/events", label: "Company events", icon: "star", permission: "calendar.manage" },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      { href: "/funds", label: "Fund approvals & release", icon: "wallet", permission: "fund.view_all" },
+      { href: "/dtr", label: "DTR records", icon: "clock", permission: "dtr.view_all" },
     ],
   },
   {
@@ -90,9 +99,11 @@ export function mobileTabsForSession(session: Session): NavItem[] {
 }
 
 const ROLE_PRIORITY: [string, string][] = [
+  ["ceo", "President / CEO"],
   ["super_admin", "Super Admin"],
   ["hr_manager", "HR Manager"],
   ["hr_staff", "HR Staff"],
+  ["accounting", "Accounting"],
   ["payroll_officer", "Payroll Officer"],
   ["finance_approver", "Finance"],
   ["auditor", "Auditor"],

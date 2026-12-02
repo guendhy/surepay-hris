@@ -61,6 +61,48 @@ function Chip({ item }: { item: CalendarItem }) {
   );
 }
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+async function legacyCalendar(supabase: Supabase, from: string, to: string): Promise<CalendarItem[]> {
+  const [{ data: leave }, { data: holidays }] = await Promise.all([
+    supabase.rpc("get_team_leave_calendar", { p_from: from, p_to: to }),
+    supabase.from("holidays").select("id, holiday_date, name, holiday_type").gte("holiday_date", from).lte("holiday_date", to),
+  ]);
+  type LeaveRow = { leave_request_id: string; employee_id: string; employee_name: string; leave_type_name: string; color: string; start_date: string; end_date: string; day_portion: string; status: string };
+  return [
+    ...((leave ?? []) as LeaveRow[]).map((l) => ({
+      kind: "leave" as const,
+      item_id: l.leave_request_id,
+      employee_id: l.employee_id,
+      employee_name: l.employee_name,
+      department_name: null,
+      title: l.leave_type_name,
+      detail: null,
+      color: l.color,
+      start_date: l.start_date,
+      end_date: l.end_date,
+      day_portion: l.day_portion,
+      status: l.status,
+      is_mine: false,
+    })),
+    ...(holidays ?? []).map((h) => ({
+      kind: "holiday" as const,
+      item_id: h.id as string,
+      employee_id: null,
+      employee_name: null,
+      department_name: null,
+      title: h.name as string,
+      detail: h.holiday_type as string,
+      color: "#7A4B00",
+      start_date: h.holiday_date as string,
+      end_date: h.holiday_date as string,
+      day_portion: "full",
+      status: null,
+      is_mine: false,
+    })),
+  ];
+}
+
 export default async function CalendarPage({ searchParams }: PageProps<"/team/calendar">) {
   const session = await requireUser();
   const params = await searchParams;
@@ -75,11 +117,14 @@ export default async function CalendarPage({ searchParams }: PageProps<"/team/ca
   const to = format(monthEnd, "yyyy-MM-dd");
 
   const supabase = await createClient();
-  const [{ data }, options] = await Promise.all([
+  const [feed, options] = await Promise.all([
     supabase.rpc("get_company_calendar", { p_from: from, p_to: to, p_department_id: department || null }),
     getOrgOptions(),
   ]);
-  const items = ((data ?? []) as CalendarItem[])
+  // Until the company-calendar migration is applied, fall back to team leave + holidays
+  // so the calendar never goes blank.
+  const all = feed.error ? await legacyCalendar(supabase, from, to) : ((feed.data ?? []) as CalendarItem[]);
+  const items = all
     .filter((i) => show === "all" || i.kind === show || (show === "event" && i.kind === "holiday"))
     .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || (a.employee_name ?? a.title).localeCompare(b.employee_name ?? b.title));
 

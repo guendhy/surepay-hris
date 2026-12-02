@@ -39,11 +39,11 @@ type Person = {
 };
 
 const PEOPLE: Person[] = [
-  { key: "ceo", first: "Ramon", last: "Villanueva", dept: "EXEC", position: "Chief Executive Officer", sex: "male", civil: "married", hired: "2019-03-01", type: "regular", roles: ["department_head"] },
+  { key: "ceo", first: "Ramon", last: "Villanueva", dept: "EXEC", position: "Chief Executive Officer", sex: "male", civil: "married", hired: "2019-03-01", type: "regular", roles: ["department_head", "ceo"] },
   { key: "hrm", first: "Liza", last: "Santos", dept: "HR", position: "HR Manager", sex: "female", civil: "married", hired: "2020-06-15", type: "regular", supervisor: "ceo", roles: ["hr_manager", "department_head"] },
   { key: "hrs", first: "Mika", last: "Dela Cruz", dept: "HR", position: "HR Associate", sex: "female", civil: "single", hired: "2023-02-01", type: "regular", supervisor: "hrm", roles: ["hr_staff"] },
   { key: "pay", first: "Jun", last: "Ramos", dept: "FIN", position: "Payroll Officer", sex: "male", civil: "married", hired: "2021-09-01", type: "regular", supervisor: "fin", roles: ["payroll_officer"] },
-  { key: "fin", first: "Grace", last: "Lim", dept: "FIN", position: "Finance Manager", sex: "female", civil: "married", hired: "2020-01-06", type: "regular", supervisor: "ceo", roles: ["finance_approver", "department_head"] },
+  { key: "fin", first: "Grace", last: "Lim", dept: "FIN", position: "Finance Manager", sex: "female", civil: "married", hired: "2020-01-06", type: "regular", supervisor: "ceo", roles: ["finance_approver", "department_head", "accounting"] },
   { key: "cto", first: "Paolo", last: "Reyes", dept: "ENG", position: "Head of Engineering", sex: "male", civil: "married", hired: "2019-08-01", type: "regular", supervisor: "ceo", roles: ["department_head"] },
   { key: "eng1", first: "Andrea", last: "Garcia", dept: "ENG", position: "Engineering Lead", sex: "female", civil: "single", hired: "2021-04-12", type: "regular", supervisor: "cto", roles: ["supervisor"] },
   { key: "eng2", first: "Carlo", last: "Mendoza", dept: "ENG", position: "Software Engineer", sex: "male", civil: "married", hired: "2022-07-18", type: "regular", supervisor: "eng1" },
@@ -130,7 +130,7 @@ async function main() {
     const email = `${p.first}.${p.last}`.toLowerCase().replace(/\s+/g, "") + `@${DOMAIN}`;
     console.log(`  ${email.padEnd(40)} ${(p.roles ?? ["employee"]).join(", ")}`);
   }
-  console.log("\nRoles marked MFA (HR, payroll, finance, auditor, super admin) will be asked to enrol an authenticator app.");
+  console.log("\nRoles marked MFA (HR, payroll, finance, accounting, CEO, auditor, super admin) will be asked to enrol an authenticator app.");
 }
 
 main().catch((error) => {

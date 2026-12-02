@@ -35,7 +35,7 @@ export function Sidebar({ sections, counts, roleLabel, mfa }: { sections: NavSec
 
   return (
     <aside
-      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col border-r border-border bg-surface md:flex xl:w-[248px]"
+      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col border-r border-border bg-surface md:flex xl:w-[248px] print:hidden"
       aria-label="Main navigation"
     >
       <div className="flex h-[60px] items-center justify-center border-b border-border xl:justify-start xl:px-5">
@@ -102,7 +102,7 @@ export function MobileNav({ tabs, sections, counts }: { tabs: NavItem[]; section
   return (
     <>
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-surface px-1 pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-surface px-1 pb-[max(12px,env(safe-area-inset-bottom))] pt-1.5 md:hidden print:hidden"
         aria-label="Main"
       >
         {tabs.map((tab) => {

@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen bg-background">
       <Sidebar sections={sections} counts={counts} roleLabel={primaryRoleLabel(session)} mfa={session.aal === "aal2"} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur md:h-[60px] md:px-6 xl:px-8">
+        <header className="print:hidden sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur md:h-[60px] md:px-6 xl:px-8">
           <Link href="/dashboard" className="md:hidden" aria-label="SurePay HRIS home">
             <Image src="/surepay-logo.png" alt="" width={32} height={28} className="h-7 w-auto" />
           </Link>
