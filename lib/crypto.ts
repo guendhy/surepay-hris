@@ -15,12 +15,26 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
  */
 const VERSION = "v1";
 
-function key(): Buffer {
-  const raw = process.env.FIELD_ENCRYPTION_KEY;
-  if (!raw) throw new Error("Missing environment variable FIELD_ENCRYPTION_KEY. See .env.example.");
+/** Reads the key, forgiving stray spaces, line breaks or quotes from copy-paste. */
+function readKey(): { ok: true; key: Buffer } | { ok: false; reason: "missing" | "invalid"; bytes?: number } {
+  const raw = (process.env.FIELD_ENCRYPTION_KEY ?? "").trim().replace(/^["']+|["']+$/g, "").replace(/\s+/g, "");
+  if (!raw) return { ok: false, reason: "missing" };
   const buf = Buffer.from(raw, "base64");
-  if (buf.length !== 32) throw new Error("FIELD_ENCRYPTION_KEY must be 32 bytes, base64-encoded.");
-  return buf;
+  if (buf.length !== 32) return { ok: false, reason: "invalid", bytes: buf.length };
+  return { ok: true, key: buf };
+}
+
+/** Whether field encryption is usable, for clear error messages (never reveals the key). */
+export function encryptionKeyStatus(): "ok" | "missing" | "invalid" {
+  const k = readKey();
+  return k.ok ? "ok" : k.reason;
+}
+
+function key(): Buffer {
+  const k = readKey();
+  if (k.ok) return k.key;
+  if (k.reason === "missing") throw new Error("Missing environment variable FIELD_ENCRYPTION_KEY. See .env.example.");
+  throw new Error(`FIELD_ENCRYPTION_KEY must be 32 bytes, base64-encoded (got ${k.bytes} bytes).`);
 }
 
 export function encryptField(plaintext: string): string {

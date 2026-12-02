@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { authorizeAction } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { encryptField } from "@/lib/crypto";
+import { encryptField, encryptionKeyStatus } from "@/lib/crypto";
 import { dbError, failure, formToObject, fromZod, success, type ActionState } from "@/lib/action";
 import { fundItemSchema, fundReleaseSchema, fundRequestSchema, safeFileName, validateUpload } from "@/lib/validations";
 import { drainEmailOutbox } from "@/lib/email";
@@ -60,7 +60,12 @@ export async function submitFundRequest(_prev: ActionState, formData: FormData):
   try {
     encrypted = encryptField(v.account_number.replace(/\s+/g, ""));
   } catch {
-    return failure("Bank details cannot be saved yet: the system's encryption key (FIELD_ENCRYPTION_KEY) is not set. Ask the administrator.");
+    const status = encryptionKeyStatus();
+    return failure(
+      status === "invalid"
+        ? "Bank details cannot be saved: the encryption key (FIELD_ENCRYPTION_KEY) on the server is not valid. It must be the 44-character value from .env.local, pasted without quotes. Ask the administrator."
+        : "Bank details cannot be saved yet: the encryption key (FIELD_ENCRYPTION_KEY) is not set on the server. Ask the administrator to add it in Vercel and redeploy.",
+    );
   }
 
   const supabase = await createClient();
