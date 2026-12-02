@@ -182,7 +182,7 @@ async function IdsTab({
       ? supabase.from("employee_government_ids").select("tin_last4, sss_last4, philhealth_last4, pagibig_last4, updated_at").eq("employee_id", employeeId).maybeSingle()
       : Promise.resolve({ data: null }),
     canComp
-      ? supabase.from("employee_compensation").select("pay_type, basic_salary, effective_date, bank_name, bank_account_last4").eq("employee_id", employeeId).maybeSingle()
+      ? supabase.from("employee_compensation").select("pay_type, basic_salary, allowances, effective_date, bank_name, bank_account_last4").eq("employee_id", employeeId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   await supabase.rpc("log_event", { p_action: "view.employee_sensitive", p_context: { employee_id: employeeId } });
@@ -248,6 +248,14 @@ async function IdsTab({
                   </Field>
                   <Field label="Basic salary (₱)" htmlFor="basic_salary" name="basic_salary" required>
                     <Input id="basic_salary" name="basic_salary" inputMode="decimal" defaultValue={comp?.basic_salary ?? ""} required />
+                  </Field>
+                  <Field label="Allowance per month (₱)" htmlFor="allowance_monthly" name="allowance_monthly" hint="Per contract; half is paid each cut-off">
+                    <Input
+                      id="allowance_monthly"
+                      name="allowance_monthly"
+                      inputMode="decimal"
+                      defaultValue={(comp?.allowances as { amount?: number }[] | undefined)?.[0]?.amount ?? ""}
+                    />
                   </Field>
                   <Field label="Effective date" htmlFor="effective_date" name="effective_date" required>
                     <Input id="effective_date" name="effective_date" type="date" defaultValue={todayManila()} required />

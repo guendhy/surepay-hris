@@ -64,6 +64,7 @@ export const governmentIdsSchema = z.object({
 export const compensationSchema = z.object({
   pay_type: z.enum(["monthly", "daily"]),
   basic_salary: z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, "Enter an amount like 35000 or 35000.50."),
+  allowance_monthly: z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, "Enter an amount like 4000.").optional(),
   effective_date: isoDate,
   reason: z.string().min(3, "Give a reason, e.g. 'Annual merit increase'.").max(300),
   bank_name: optionalText(100),

@@ -114,7 +114,7 @@ export async function saveCompensation(_prev: ActionState, formData: FormData): 
     p_bank_name: parsed.data.bank_name ?? null,
     p_bank_account_enc: account ? encryptField(account) : null,
     p_bank_account_last4: account ? lastFour(account) : null,
-    p_allowances: [],
+    p_allowances: Number(parsed.data.allowance_monthly ?? 0) > 0 ? [{ name: "Allowances", amount: Number(parsed.data.allowance_monthly) }] : [],
   });
   if (error) return dbError(error, "Compensation could not be saved.");
   revalidatePath(`/hr/employees/${id.data}`);

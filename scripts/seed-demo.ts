@@ -121,6 +121,22 @@ async function main() {
     }
   }
 
+  // Sample contract salaries (monthly, PHP) so payroll runs have lines. Existing salaries are kept.
+  const SALARY: Record<string, number> = {
+    ceo: 180000, hrm: 65000, hrs: 28000, pay: 35000, fin: 70000, cto: 120000, eng1: 85000,
+    eng2: 55000, eng3: 38000, eng4: 42000, ops1: 45000, ops2: 24000, ops3: 22000, aud: 50000, adm: 60000,
+  };
+  const { data: existingPay } = await db.from("employee_compensation").select("employee_id").in("employee_id", Object.values(employeeIds));
+  const hasPay = new Set((existingPay ?? []).map((c) => c.employee_id as string));
+  const salaryRows = PEOPLE.filter((p) => !hasPay.has(employeeIds[p.key])).map((p) => ({
+    employee_id: employeeIds[p.key],
+    pay_type: "monthly",
+    basic_salary: SALARY[p.key],
+    effective_date: p.hired,
+  }));
+  if (salaryRows.length) await must(db.from("employee_compensation").insert(salaryRows).select("employee_id"), "salaries");
+  console.log(`Salaries added: ${salaryRows.length}`);
+
   // Leave credits for the current year
   const accrued = await must(db.rpc("run_leave_accruals", { p_as_of: null }), "accruals");
   console.log(`Accrual entries: ${accrued}`);

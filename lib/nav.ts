@@ -23,6 +23,7 @@ export const NAV: NavSection[] = [
       { href: "/me/status", label: "My status", icon: "map-pin" },
       { href: "/me/funds", label: "Fund requests", icon: "wallet" },
       { href: "/me/dtr", label: "My DTR", icon: "clock" },
+      { href: "/me/payslips", label: "Payslips", icon: "receipt" },
       { href: "/notifications", label: "Notifications", icon: "bell", count: "notifications" },
     ],
   },
@@ -49,6 +50,7 @@ export const NAV: NavSection[] = [
     items: [
       { href: "/funds", label: "Fund approvals & release", icon: "wallet", permission: "fund.view_all" },
       { href: "/dtr", label: "DTR records", icon: "clock", permission: "dtr.view_all" },
+      { href: "/payroll", label: "Payroll", icon: "receipt", permission: "payroll.view_all" },
     ],
   },
   {
