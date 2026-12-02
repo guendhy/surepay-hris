@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { publicEnv } from "@/lib/env";
+import { appUrl } from "@/lib/app-url";
 
 /**
  * Creates a one-time sign-in link WITHOUT sending email (for projects without
@@ -32,5 +32,5 @@ export async function createOneTimeLink(
     type: kind,
     next: "/set-password",
   });
-  return { link: `${publicEnv.appUrl()}/auth/confirm?${params.toString()}` };
+  return { link: `${await appUrl()}/auth/confirm?${params.toString()}` };
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { publicEnv } from "@/lib/env";
+import { appUrl } from "@/lib/app-url";
 
 type OutboxRow = { id: string; to_email: string; subject: string; body_text: string; link: string | null; attempts: number };
 
@@ -40,6 +40,7 @@ export async function drainEmailOutbox(limit = 25): Promise<{ sent: number; fail
 
   const transport = smtpTransport();
   const from = process.env.EMAIL_FROM ?? "Surepay HRIS <hris@example.com>";
+  const base = await appUrl();
   let sent = 0;
   let failed = 0;
   let skipped = 0;
@@ -50,7 +51,7 @@ export async function drainEmailOutbox(limit = 25): Promise<{ sent: number; fail
       skipped++;
       continue;
     }
-    const url = row.link ? `${publicEnv.appUrl()}${row.link}` : publicEnv.appUrl();
+    const url = row.link ? `${base}${row.link}` : base;
     const text = `${row.body_text}\n\nOpen the HRIS: ${url}\n\nThis is an automated message from Surepay HRIS.`;
     try {
       await transport.sendMail({ from, to: row.to_email, subject: row.subject, text });

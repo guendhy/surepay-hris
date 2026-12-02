@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { failure, type ActionState } from "@/lib/action";
 import { publicEnv } from "@/lib/env";
+import { appUrl } from "@/lib/app-url";
 
 /** Only same-site relative paths may be used as a post-login destination. */
 function safeNext(next: string | null | undefined): string {
@@ -47,7 +48,7 @@ export async function signInWithSso(formData: FormData): Promise<void> {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: `${publicEnv.appUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      redirectTo: `${await appUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
       scopes: provider === "azure" ? "email" : undefined,
     },
   });
@@ -62,7 +63,7 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
   if (!parsed.success) return failure("Enter your work email.");
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(parsed.data.email.toLowerCase(), {
-    redirectTo: `${publicEnv.appUrl()}/auth/callback?next=/set-password`,
+    redirectTo: `${await appUrl()}/auth/callback?next=/set-password`,
   });
   // Always the same answer, whether or not the account exists.
   return { ok: true, message: "If that email has an account, a reset link is on its way.", at: Date.now() };

@@ -10,8 +10,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { dbError, failure, formToObject, fromZod, success, type ActionState } from "@/lib/action";
 import { compensationSchema, employeeSchema, governmentIdsSchema, safeFileName, validateUpload } from "@/lib/validations";
 import { encryptField, lastFour } from "@/lib/crypto";
-import { authEmailsEnabled, publicEnv } from "@/lib/env";
+import { authEmailsEnabled } from "@/lib/env";
 import { createOneTimeLink } from "@/lib/auth/links";
+import { appUrl } from "@/lib/app-url";
 
 function employeePayload(formData: FormData) {
   const raw = formToObject(formData);
@@ -203,7 +204,7 @@ export async function inviteEmployee(_prev: ActionState, formData: FormData): Pr
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.inviteUserByEmail(emp.work_email, {
     data: { full_name: fullName },
-    redirectTo: `${publicEnv.appUrl()}/auth/callback?next=/set-password`,
+    redirectTo: `${await appUrl()}/auth/callback?next=/set-password`,
   });
   if (error) return failure(`The invitation could not be sent: ${error.message}`);
   await supabase.rpc("log_event", { p_action: "admin.user_invited", p_context: { employee_id: id.data } });
