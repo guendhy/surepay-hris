@@ -19,7 +19,7 @@ export default async function MfaPage({ searchParams }: PageProps<"/mfa">) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-[420px]">
-        <Image src="/surepay-logo.png" alt="SurePay" width={48} height={42} className="mb-5 h-auto w-12" />
+        <Image src="/hris-logo.png" alt="Surepay HRIS" width={64} height={64} className="mb-5 size-16" />
         <h1 className="mb-1 text-[22px] font-bold leading-7 text-foreground">Protect your account</h1>
         <p className="mb-6 text-sm text-muted">
           {session.requiresMfa

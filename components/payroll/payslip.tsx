@@ -28,7 +28,7 @@ function payPeriod(start: string, end: string) {
 const cell = "border border-[#5b5b5b] px-2 py-1 align-middle";
 
 /**
- * Payslip laid out like SurePay's Excel payslip: header, employee details,
+ * Payslip laid out like Surepay's Excel payslip: header, employee details,
  * earnings beside deductions, gross / total deductions, net salary, signatures.
  */
 export function Payslip({
@@ -57,7 +57,7 @@ export function Payslip({
   return (
     <article className="mx-auto w-full max-w-[760px] bg-white p-4 text-[13px] leading-snug text-black sm:p-6 print:max-w-none print:p-0">
       <header className="flex items-end gap-4 border-b-2 border-[#5b5b5b] pb-2">
-        <Image src="/surepay-logo.png" alt="SurePay" width={150} height={110} className="h-16 w-auto sm:h-20" priority />
+        <Image src="/hris-logo.png" alt="Surepay HRIS" width={96} height={96} className="size-16 sm:size-20" priority />
         <div className="flex-1 text-center">
           <p className="text-xl font-extrabold tracking-wide sm:text-2xl">SUREPAY TECHNOLOGIES INC</p>
           <p className="text-lg font-bold sm:text-xl">PAY SLIP</p>

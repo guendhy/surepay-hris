@@ -3,8 +3,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FieldMessage } from "@/components/ui/form-state";
 
-/* SurePay HRIS primitives — styles follow the design system on the
-   "SurePay HRIS Redesign" canvas (Components & states board). */
+/* Surepay HRIS primitives — styles follow the design system on the
+   "Surepay HRIS Redesign" canvas (Components & states board). */
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-outline";
 type ButtonSize = "sm" | "md" | "lg";

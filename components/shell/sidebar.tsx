@@ -18,9 +18,9 @@ function useActiveHref(hrefs: string[]) {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2.5 no-underline" aria-label="SurePay HRIS home">
-      <Image src="/surepay-logo.png" alt="" width={34} height={30} className="h-[30px] w-auto" priority />
-      {!compact && <span className="font-[family-name:var(--font-display)] text-[15px] font-bold text-foreground">HRIS</span>}
+    <Link href="/dashboard" className="flex items-center gap-2.5 no-underline" aria-label="Surepay HRIS home">
+      <Image src="/hris-logo.png" alt="" width={40} height={40} className="size-10" priority />
+      {!compact && <span className="font-[family-name:var(--font-display)] text-[15px] font-bold text-foreground">Surepay HRIS</span>}
     </Link>
   );
 }

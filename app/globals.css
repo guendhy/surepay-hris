@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* SurePay HRIS design tokens (see the "SurePay HRIS Redesign" canvas, Foundations).
-   Brand colours sampled from the SurePay logo: green #03A400, yellow #FABC05.
+/* Surepay HRIS design tokens (see the "Surepay HRIS Redesign" canvas, Foundations).
+   Brand colours sampled from the Surepay logo: green #03A400, yellow #FABC05.
    Text/background pairs are checked against WCAG 2.2 AA. */
 
 /* Dark mode follows the .dark class on <html> (set by the theme toggle). */

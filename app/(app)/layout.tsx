@@ -33,8 +33,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar sections={sections} counts={counts} roleLabel={primaryRoleLabel(session)} mfa={session.aal === "aal2"} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="print:hidden sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur md:h-[60px] md:px-6 xl:px-8">
-          <Link href="/dashboard" className="md:hidden" aria-label="SurePay HRIS home">
-            <Image src="/surepay-logo.png" alt="" width={32} height={28} className="h-7 w-auto" />
+          <Link href="/dashboard" className="md:hidden" aria-label="Surepay HRIS home">
+            <Image src="/hris-logo.png" alt="" width={34} height={34} className="size-[34px]" />
           </Link>
           {canSearchPeople ? (
             <form action="/hr/employees" role="search" className="relative hidden max-w-[420px] flex-1 md:block">

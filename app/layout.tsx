@@ -7,10 +7,9 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["40
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
-  title: { default: "SurePay HRIS", template: "%s · SurePay HRIS" },
-  description: "Human Resource Information System of SurePay Technologies Inc.",
+  title: { default: "Surepay HRIS", template: "%s · Surepay HRIS" },
+  description: "Human Resource Information System of Surepay Technologies Inc.",
   robots: { index: false, follow: false },
-  icons: { icon: "/surepay-logo.png" },
 };
 
 export const viewport: Viewport = {
